@@ -1,0 +1,23 @@
+name: Daily 0700 Micro-Event Check
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install obspy numpy matplotlib
+      - run: python scan_daily.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add micro.json events.json waves/
+          git diff --quiet && git diff --staged --quiet || git commit -m "Daily 07:00 micro-event check"
+          git push
