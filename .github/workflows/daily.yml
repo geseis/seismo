@@ -13,11 +13,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install obspy numpy matplotlib
+      - run: pip install obspy numpy
       - run: python scan_daily.py
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add micro.json events.json waves/
+          git add micro.json events.json
           git diff --quiet && git diff --staged --quiet || git commit -m "Daily 07:00 micro-event check"
           git push
