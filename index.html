@@ -29,10 +29,11 @@
 </head>
 <body>
   <h1>Middenmeer Reservoir Monitor</h1>
-  <p class="sub">Live station telemetry &amp; all seismic events (15 km radius)</p>
+  <p class="sub">Live station telemetry &amp; seismic events (15 km radius)</p>
 
   <div id="stations" class="grid"></div>
 
+  <h2>Seismic Events (Last 30 Days)</h2>
   <table>
     <thead><tr><th>Time (UTC)</th><th>Type</th><th>Mag</th><th>Info</th></tr></thead>
     <tbody id="events"><tr><td colspan="4">Loading...</td></tr></tbody>
@@ -66,9 +67,12 @@
       try {
         const res = await fetch("events.json?t=" + Date.now());
         const rows = res.ok ? await res.json() : [];
-        document.getElementById("events").innerHTML = rows.length
-          ? rows.map(r => `<tr><td>${r.time.replace("T"," ").slice(0,19)}</td><td class="${r.type==='KNMI'?'tag-k':'tag-m'}">${r.type}</td><td><b>M ${r.mag}</b></td><td>${r.info}</td></tr>`).join("")
-          : `<tr><td colspan="4">No events found.</td></tr>`;
+        const cutoff = Date.now() - (30 * 24 * 60 * 60 * 1000);
+        const recent = rows.filter(r => Date.parse(r.time.endsWith("Z") ? r.time : r.time + "Z") >= cutoff);
+
+        document.getElementById("events").innerHTML = recent.length
+          ? recent.map(r => `<tr><td>${r.time.replace("T"," ").slice(0,19)}</td><td class="${r.type==='KNMI'?'tag-k':'tag-m'}">${r.type}</td><td><b>M ${r.mag}</b></td><td>${r.info}</td></tr>`).join("")
+          : `<tr><td colspan="4" style="color:#94a3b8;">No seismic events in the last 30 days.</td></tr>`;
       } catch {
         document.getElementById("events").innerHTML = `<tr><td colspan="4">Waiting for events.json...</td></tr>`;
       }
