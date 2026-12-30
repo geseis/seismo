@@ -7,8 +7,9 @@ from obspy.signal.cross_correlation import correlate_template
 
 client = Client("KNMI")
 now = UTCDateTime()
+cutoff_30d = now - (30 * 86400)
 
-# 1. Load existing micro-events (or seed with confirmed 2016–2026 events)
+# 1. Load existing micro-events archive (or seed with confirmed 2016–2026 events)
 micro_file = "micro.json"
 if os.path.exists(micro_file):
   with open(micro_file, "r", encoding="utf-8") as f:
@@ -59,23 +60,25 @@ try:
 except Exception as e:
   print("Micro scan note:", e)
 
+micro_events.sort(key=lambda x: x["time"], reverse=True)
 with open(micro_file, "w", encoding="utf-8") as f:
   json.dump(micro_events, f, indent=2)
 
-# 3. Fetch official KNMI events (15 km radius) & combine into events.json
-all_events = list(micro_events)
+# 3. Build events.json containing only events from the last 30 days
+recent_events = [e for e in micro_events if UTCDateTime(e["time"]) >= cutoff_30d]
+
 try:
   cat = client.get_events(
       latitude=52.782,
       longitude=5.039,
       maxradius=0.14,  # ~15 km
-      starttime=UTCDateTime("2016-01-01"),
+      starttime=cutoff_30d,
   )
   for ev in cat:
     orig = ev.preferred_origin() or ev.origins[0]
     mag = ev.preferred_magnitude() or ev.magnitudes[0]
     ev_id = str(ev.resource_id).split("/")[-1]
-    all_events.append({
+    recent_events.append({
         "time": orig.time.strftime("%Y-%m-%dT%H:%M:%S"),
         "type": "KNMI",
         "mag": f"{mag.mag:.1f}",
@@ -84,6 +87,6 @@ try:
 except Exception as e:
   print("KNMI catalog note:", e)
 
-all_events.sort(key=lambda x: x["time"], reverse=True)
+recent_events.sort(key=lambda x: x["time"], reverse=True)
 with open("events.json", "w", encoding="utf-8") as f:
-  json.dump(all_events, f, indent=2)
+  json.dump(recent_events, f, indent=2)
