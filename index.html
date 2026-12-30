@@ -1,162 +1,91 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Seismology Maps</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: #f4f4f4;
-        }
-        header {
-            background-color: #005b9a;
-            color: white;
-            padding: 10px 20px;
-            display: flex;
-            align-items: center;
-        }
-        header h1 {
-            margin: 0;
-            font-size: 24px;
-        }
-        .image-container {
-            display: flex;
-            justify-content: center;
-            flex-wrap: wrap;
-            padding: 20px;
-        }
-        .image-item {
-            flex: 1 1 auto;
-            max-width: 30.00%;
-            margin: 10px;
-            background-color: white;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            overflow: hidden;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-            text-align: center;
-        }
-        .image-item img {
-            width: 100%;
-            height: auto;
-        }
-        .label {
-            padding: 5px;
-            font-weight: bold;
-            background: #f4f4f4;
-        }
-        footer {
-            background-color: #005b9a;
-            color: white;
-            padding: 10px 0;
-            text-align: center;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Middenmeer Seismic Monitor</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f1f5f9; max-width: 1080px; margin: 0 auto; padding: 24px; }
+    h1 { font-size: 1.4rem; margin-bottom: 4px; }
+    p.sub { color: #94a3b8; font-size: 0.9rem; margin-bottom: 24px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 32px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; text-align: center; }
+    .sta { font-size: 1.2rem; font-weight: 700; margin-bottom: 6px; }
+    .pill { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 0.78rem; font-weight: 700; }
+    .on  { background: rgba(16,185,129,0.2); color: #10b981; }
+    .off { background: rgba(239,68,68,0.2);  color: #ef4444; }
+    .chk { background: rgba(148,163,184,0.2); color: #94a3b8; }
+    table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 8px; overflow: hidden; margin-bottom: 32px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #334155; font-size: 0.88rem; }
+    th { color: #94a3b8; font-size: 0.75rem; text-transform: uppercase; }
+    .tag-k { color: #38bdf8; font-weight: 600; }
+    .tag-m { color: #f97316; font-weight: 600; }
+    h2 { font-size: 1.1rem; margin-bottom: 14px; color: #e2e8f0; }
+    .waves { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .wave-card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px; }
+    .wave-card h3 { font-size: 0.95rem; margin: 0 0 8px 0; color: #cbd5e1; }
+    .wave-card img { width: 100%; border-radius: 4px; background: #0f172a; display: block; }
+  </style>
 </head>
 <body>
-    <header>
-        <h1>KNMI Live data seismische meetstations</h1>
-    </header>
+  <h1>Middenmeer Reservoir Monitor</h1>
+  <p class="sub">Live station telemetry &amp; all seismic events (15 km radius)</p>
 
-    <div class="image-container">
+  <div id="stations" class="grid"></div>
 
-        <div class="image-item">
-            <a id="link-J02" target="_blank"><img id="J02"></a>
-            <div class="label">J02</div>
+  <table>
+    <thead><tr><th>Time (UTC)</th><th>Type</th><th>Mag</th><th>Info</th></tr></thead>
+    <tbody id="events"><tr><td colspan="4">Loading...</td></tr></tbody>
+  </table>
+
+  <h2>Station Waveforms (Last 6 Hours)</h2>
+  <div id="waves" class="waves"></div>
+
+  <script>
+    const STATIONS = ["J01", "J02", "GTB", "MDMR", "ANDK", "WER"];
+    const DATASELECT_URL = "https://rdsa." + "knmi.nl/fdsnws/dataselect/1/query";
+
+    async function checkStations() {
+      const box = document.getElementById("stations");
+      box.innerHTML = STATIONS.map(s => `<div class="card"><div class="sta">${s}</div><span id="st-${s}" class="pill chk">CHECKING</span></div>`).join("");
+      const end = new Date().toISOString().slice(0, 19);
+      const start = new Date(Date.now() - 1800000).toISOString().slice(0, 19);
+
+      STATIONS.forEach(async (sta) => {
+        const el = document.getElementById(`st-${sta}`);
+        try {
+          const res = await fetch(`${DATASELECT_URL}?net=NL&sta=${sta}&cha=*Z&start=${start}&end=${end}&nodata=204`);
+          if (res.status === 200) { el.className = "pill on"; el.textContent = "ONLINE"; }
+          else { el.className = "pill off"; el.textContent = "OFFLINE"; }
+        } catch { el.className = "pill off"; el.textContent = "OFFLINE"; }
+      });
+    }
+
+    async function loadEvents() {
+      try {
+        const res = await fetch("events.json?t=" + Date.now());
+        const rows = res.ok ? await res.json() : [];
+        document.getElementById("events").innerHTML = rows.length
+          ? rows.map(r => `<tr><td>${r.time.replace("T"," ").slice(0,19)}</td><td class="${r.type==='KNMI'?'tag-k':'tag-m'}">${r.type}</td><td><b>M ${r.mag}</b></td><td>${r.info}</td></tr>`).join("")
+          : `<tr><td colspan="4">No events found.</td></tr>`;
+      } catch {
+        document.getElementById("events").innerHTML = `<tr><td colspan="4">Run scan_daily.py first to generate events.json.</td></tr>`;
+      }
+    }
+
+    function renderWaves() {
+      const t = Date.now();
+      document.getElementById("waves").innerHTML = STATIONS.map(sta => `
+        <div class="wave-card">
+          <h3>NL.${sta}</h3>
+          <img src="waves/${sta}.png?t=${t}" alt="Waveform ${sta}" loading="lazy" />
         </div>
+      `).join("");
+    }
 
-        <div class="image-item">
-            <a id="link-J01" target="_blank"><img id="J01"></a>
-            <div class="label">J01</div>
-        </div>
-
-        <div class="image-item">
-            <a id="link-ANDK" target="_blank"><img id="ANDK"></a>
-            <div class="label">ANDK</div>
-        </div>
-
-        <div class="image-item">
-            <a id="link-GTB" target="_blank"><img id="GTB"></a>
-            <div class="label">GTB</div>
-        </div>
-
-        <div class="image-item">
-            <a id="link-MDMR" target="_blank"><img id="MDMR"></a>
-            <div class="label">MDMR</div>
-        </div>
-
-        <div class="image-item">
-            <a id="link-WER" target="_blank"><img id="WER"></a>
-            <div class="label">WER</div>
-        </div>
-
-        <div class="image-item">
-            <a id="link-SL014" target="_blank"><img id="SL014"></a>
-            <div class="label">SL014</div>
-        </div>
-
-        <div class="image-item">
-            <a id="link-WMH4" target="_blank"><img id="WMH4"></a>
-            <div class="label">WMH4</div>
-        </div>
-
-        <div class="image-item">
-            <a id="link-OLK" target="_blank"><img id="OLK"></a>
-            <div class="label">OLK</div>
-        </div>
-
-        <div class="image-item">
-            <a id="link-NH014" target="_blank"><img id="NH014"></a>
-            <div class="label">NH014</div>
-        </div>
-
-        <div class="image-item">
-            <a id="link-PPB4" target="_blank"><img id="PPB4"></a>
-            <div class="label">PPB4</div>
-        </div>
-
-    </div>
-
-    <footer>
-        <p id="date"></p>
-    </footer>
-
-    <script>
-        function formatDate(date) {
-            let year = date.getFullYear();
-            let month = ('0' + (date.getMonth() + 1)).slice(-2);
-            let day = ('0' + date.getDate()).slice(-2);
-            return `${year}${month}${day}`;
-        }
-
-        let currentDate = new Date();
-        let formattedDate = formatDate(currentDate);
-
-        let stations = [
-            "J02",
-            "J01",
-            "ANDK",
-            "GTB",
-            "MDMR",
-            "WER",
-            "SL014",
-            "WMH4",
-            "OLK",
-            "NH014",
-            "PPB4"
-        ];
-
-        stations.forEach(code => {
-            let url = `https://cdn.knmi.nl/knmi/map/page/seismologie/NL_${code}_${formattedDate}.png`;
-            document.getElementById(code).src = url;
-            document.getElementById(`link-${code}`).href = url;
-        });
-
-        document.getElementById('date').innerText = `Datum: ${formattedDate}`;
-    </script>
-
+    checkStations();
+    loadEvents();
+    renderWaves();
+  </script>
 </body>
 </html>

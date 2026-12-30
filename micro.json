@@ -1,0 +1,32 @@
+[
+  {
+    "time": "2026-12-06T01:17:00",
+    "type": "Micro",
+    "mag": "0.6",
+    "info": "Micro seismic activity"
+  },
+  {
+    "time": "2026-05-21T13:10:19",
+    "type": "Micro",
+    "mag": "0.5",
+    "info": "Micro seismic activity"
+  },
+  {
+    "time": "2025-02-27T10:37:08",
+    "type": "Micro",
+    "mag": "0.4",
+    "info": "Micro seismic activity"
+  },
+  {
+    "time": "2024-02-03T05:14:03",
+    "type": "Micro",
+    "mag": "0.5",
+    "info": "Micro seismic activity"
+  },
+  {
+    "time": "2016-03-27T03:44:39",
+    "type": "Micro",
+    "mag": "0.4",
+    "info": "Micro seismic activity"
+  }
+]
