@@ -1,6 +1,5 @@
 import json
 import os
-import matplotlib.pyplot as plt
 import numpy as np
 from obspy import UTCDateTime
 from obspy.clients.fdsn import Client
@@ -8,9 +7,8 @@ from obspy.signal.cross_correlation import correlate_template
 
 client = Client("KNMI")
 now = UTCDateTime()
-os.makedirs("waves", exist_ok=True)
 
-# 1. Load existing micro-events (or seed with confirmed 2016-2026 events)
+# 1. Load existing micro-events (or seed with confirmed 2016–2026 events)
 micro_file = "micro.json"
 if os.path.exists(micro_file):
   with open(micro_file, "r", encoding="utf-8") as f:
@@ -89,26 +87,3 @@ except Exception as e:
 all_events.sort(key=lambda x: x["time"], reverse=True)
 with open("events.json", "w", encoding="utf-8") as f:
   json.dump(all_events, f, indent=2)
-
-# 4. Generate clean 6-hour waveform plots for all 6 stations into waves/
-for sta in ["J01", "J02", "GTB", "MDMR", "ANDK", "WER"]:
-  try:
-    st_w = client.get_waveforms("NL", sta, "*", "*Z", now - 21600, now)
-    st_w.merge(method=1, fill_value="interpolate")
-    st_w.detrend("demean")
-    st_w.filter("bandpass", freqmin=2.0, freqmax=20.0, corners=4)
-    tr = st_w[0]
-
-    fig, ax = plt.subplots(figsize=(6, 1.8), facecolor="#1e293b")
-    ax.set_facecolor("#0f172a")
-    hrs = (tr.times() / 3600.0) - (tr.stats.endtime - tr.stats.starttime) / 3600.0
-    ax.plot(hrs, tr.data, color="#38bdf8", linewidth=0.4)
-    ax.set_xlabel("Hours ago (UTC)", color="#94a3b8", fontsize=8)
-    ax.tick_params(colors="#94a3b8", labelsize=7)
-    for spine in ax.spines.values():
-      spine.set_color("#334155")
-    plt.tight_layout()
-    plt.savefig(f"waves/{sta}.png", dpi=110)
-    plt.close(fig)
-  except Exception as e:
-    print(f"Plot skipped for {sta}: {e}")

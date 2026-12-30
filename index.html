@@ -24,7 +24,7 @@
     .waves { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
     .wave-card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px; }
     .wave-card h3 { font-size: 0.95rem; margin: 0 0 8px 0; color: #cbd5e1; }
-    .wave-card img { width: 100%; border-radius: 4px; background: #0f172a; display: block; }
+    .wave-card img { width: 100%; border-radius: 4px; background: #fff; display: block; }
   </style>
 </head>
 <body>
@@ -38,12 +38,13 @@
     <tbody id="events"><tr><td colspan="4">Loading...</td></tr></tbody>
   </table>
 
-  <h2>Station Waveforms (Last 6 Hours)</h2>
+  <h2>Live Station Waveforms (KNMI Today UTC)</h2>
   <div id="waves" class="waves"></div>
 
   <script>
     const STATIONS = ["J01", "J02", "GTB", "MDMR", "ANDK", "WER"];
     const DATASELECT_URL = "https://rdsa." + "knmi.nl/fdsnws/dataselect/1/query";
+    const KNMI_CDN = "https://cdn." + "knmi.nl/knmi/map/page/seismologie";
 
     async function checkStations() {
       const box = document.getElementById("stations");
@@ -69,16 +70,17 @@
           ? rows.map(r => `<tr><td>${r.time.replace("T"," ").slice(0,19)}</td><td class="${r.type==='KNMI'?'tag-k':'tag-m'}">${r.type}</td><td><b>M ${r.mag}</b></td><td>${r.info}</td></tr>`).join("")
           : `<tr><td colspan="4">No events found.</td></tr>`;
       } catch {
-        document.getElementById("events").innerHTML = `<tr><td colspan="4">Run scan_daily.py first to generate events.json.</td></tr>`;
+        document.getElementById("events").innerHTML = `<tr><td colspan="4">Waiting for events.json...</td></tr>`;
       }
     }
 
     function renderWaves() {
+      const todayUtc = new Date().toISOString().slice(0, 10).replace(/-/g, "");
       const t = Date.now();
       document.getElementById("waves").innerHTML = STATIONS.map(sta => `
         <div class="wave-card">
           <h3>NL.${sta}</h3>
-          <img src="waves/${sta}.png?t=${t}" alt="Waveform ${sta}" loading="lazy" />
+          <img src="${KNMI_CDN}/NL_${sta}_${todayUtc}.png?t=${t}" alt="Waveform ${sta}" loading="lazy" />
         </div>
       `).join("");
     }
